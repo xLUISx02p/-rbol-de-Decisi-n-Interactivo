@@ -1,4 +1,4 @@
-#Elaborado por: Luis Miguel Valerio González y Oliver Cortés Chavarría
+        #Elaborado por: Luis Miguel Valerio González y Oliver Cortés Chavarría
 ############################################################################
 # LIBRERIAS
 ############################################################################
@@ -16,7 +16,14 @@ TITULO_JUEGO="Adivina en qué estoy pensando"
 ############################################################################
 
 juego=[]
-juego_en_juego= juego.copy()
+juego_en_juego= []
+camino=[]
+
+adivino=""
+
+cuenta=0
+respuesta_nueva=""
+pregunta_nueva=""
 
 ######################################################################
 # VALIDACIONES DE TIPO
@@ -67,67 +74,67 @@ def is_dicc(str_value):
     except:
         return False
 
-######################################################
-#Funciones para el arbol
-######################################################
-
-#atomo
-#E: un arbol
-#S: booleano
-# funcion que indica si es un valor o un subarbol
-def atomo(x):
-   # return not isinstance (x, list)
-    return not type(x) == list
-
-# funcion que retorna la raiz, retorna un valor
-#E: arbol
-#R: la raiz como un numero
-def raiz (arbol):
-    if atomo(arbol):
-        return arbol
+def arbol (centro, hijoizquierdo, hijoderecho):
+    if hijoizquierdo == [] and hijoderecho == []:
+        return centro
     else:
-        return arbol[0]
+        return [centro] + [hijoizquierdo] + [hijoderecho]
 
-# funcion que retorna el hijo izquierdo, retorna un arbol
-# E: arbol
-# S: retorna el hijo izuqierdo
-def hijoizq (arbol):
-    if atomo(arbol):
-        return []
-    else:
-        return arbol[1]
-
-# funcion que retorna el hijo izquierdo, retorna un arbol
-def hijoder (arbol):
-    if atomo(arbol):
-        return []
-    else:
-        return arbol[2]
-    
 ######################################################
 # Clase Arbol
 ######################################################
 # Un objeto Arbol guarda la estructura de lista de 3 elementos [raiz, hijo izquierdo,
-# hijo derecho] y usa las funciones atomo, raiz, hijoizq e hijoder para manejarla.
+# hijo derecho] y contiene todas las operaciones para manejarla.
 class Arbol:
 
     # E: la estructura del arbol como lista de 3 elementos ([] es el arbol vacio)
     def __init__(self, estructura):
         self.estructura = estructura
 
+    # S: True si la estructura representa un valor, False si representa un subarbol.
+    def atomo(self):
+        return not type(self.estructura) == list
+
+    # S: la raiz del arbol.
+    def raiz(self):
+        if self.atomo():
+            return self.estructura
+        if len(self.estructura) == 0:
+            return []
+        return self.estructura[0]
+
+    # S: la estructura del hijo izquierdo.
+    def hijoizq(self):
+        if self.atomo() or len(self.estructura) < 2:
+            return []
+        return self.estructura[1]
+
+    # S: la estructura del hijo derecho.
+    def hijoder(self):
+        if self.atomo() or len(self.estructura) < 3:
+            return []
+        return self.estructura[2]
+
     # S: el hijo izquierdo como un nuevo objeto Arbol (no modifica el original)
     def izquierdo(self):
-        return Arbol(hijoizq(self.estructura))
+        return Arbol(self.hijoizq())
 
     # S: el hijo derecho como un nuevo objeto Arbol (no modifica el original)
     def derecho(self):
-        return Arbol(hijoder(self.estructura))
+        return Arbol(self.hijoder())
     
-    def raiz(self):
-        if atomo(self.estructura):
-            return self.estructura
+    def anhadir_elementos(self,pregunta,elemento,adivino,lado_izq):
+        if self.estructura==[]:
+            return []
+        elif self.estructura==adivino:
+            if lado_izq:
+                return arbol(pregunta,elemento,adivino)
+            else:
+                return arbol(pregunta,adivino,elemento)
         else:
-            return self.estructura[0]
+            return arbol(self.raiz(),self.izquierdo().anhadir_elementos(pregunta,elemento,adivino,lado_izq),self.derecho().anhadir_elementos(pregunta,elemento,adivino,lado_izq))
+            
+        
 
 ######################################################################
 # INTERFAZ: PANTALLA DE INICIO
@@ -140,6 +147,10 @@ class Arbol:
 # S: Ninguna.
 #------------------------------------------------------------------------
 def iniciar_partida():
+    global juego,juego_en_juego,adivino,camino
+    adivino=""
+    camino=[]
+    juego_en_juego=Arbol(juego.copy())
     frame_menu_inicio.pack_forget()
     var_pregunta.set(juego_en_juego.raiz())
     frame_juego.pack(expand=True,padx=40,pady=40)
@@ -197,17 +208,152 @@ def crear_botones_menu_inicio():
         boton.pack(fill="x", pady=2)
         
 ######################################################################
+# INTERFAZ: PANTALLA DE INTRODUCIR
+######################################################################
+
+#------------------------------------------------------------------------
+# ocultar_introducir
+# Descripción: Oculta el campo de texto y el botón Introducir.
+# E: Ninguna.
+# S: Ninguna.
+#------------------------------------------------------------------------
+def ocultar_introducir():
+    campo_entrada.pack_forget()
+    boton_introducir.pack_forget()
+
+#------------------------------------------------------------------------
+# poner_introducir
+# Descripción: Muestra el campo de texto y el botón Introducir, y oculta los botones Sí y No.
+# E: Ninguna.
+# S: Ninguna.
+#------------------------------------------------------------------------
+def poner_introducir():
+    frame_botones2.pack_forget()
+    campo_entrada.pack(pady=(0,15))
+    boton_introducir.pack()
+
+#------------------------------------------------------------------------
+# pedir_respuesta
+# Descripción: Pide el elemento en que estaba pensando el usuario.
+# E: Ninguna (lee la entrada de la GUI).
+# S: Ninguna (guarda el texto en respuesta_nueva y pasa al siguiente paso).
+# R: El texto no puede estar vacío.
+#------------------------------------------------------------------------
+def pedir_respuesta():
+    global cuenta,respuesta_nueva
+    entrada=var_entrada.get().strip()
+    var_pregunta.set("¿En qué estabas pensando?")
+    if entrada!="":
+        respuesta_nueva=entrada
+        cuenta+=1
+        var_entrada.set("")
+        sub_menu_introducir()
+
+#------------------------------------------------------------------------
+# pedir_pregunta
+# Descripción: Pide una pregunta que diferencie la respuesta nueva de la que se intentó adivinar.
+# E: Ninguna (lee la entrada de la GUI).
+# S: Ninguna (guarda el texto en pregunta_nueva y pasa al siguiente paso).
+# R: El texto no puede estar vacío.
+#------------------------------------------------------------------------
+def pedir_pregunta():
+    global cuenta,pregunta_nueva
+    entrada=var_entrada.get().strip()
+    var_pregunta.set(f"Escribe una pregunta que diferencie {respuesta_nueva} de {adivino}.")
+    if entrada!="":
+        pregunta_nueva=entrada
+        cuenta+=1
+        var_entrada.set("")
+        sub_menu_introducir()
+
+#------------------------------------------------------------------------
+# sub_menu_introducir
+# Descripción: Pasos de la pantalla de introducir (según cuenta): respuesta nueva, pregunta nueva
+#    y elección de Sí o No para la respuesta nueva.
+# E: Ninguna (usa cuenta).
+# S: Ninguna.
+#------------------------------------------------------------------------
+def sub_menu_introducir():
+    global cuenta
+    if cuenta==0:
+        pedir_respuesta()
+    elif cuenta==1:
+        pedir_pregunta()
+    elif cuenta==2:
+        var_pregunta.set(f"Para {respuesta_nueva}, ¿la respuesta es Sí o No?")
+        ocultar_introducir()
+        frame_botones2.pack()
+
+#------------------------------------------------------------------------
+# si2
+# Descripción: Botón Sí de la última pregunta. Pendiente.
+# E: Ninguna.
+# S: Ninguna.
+#------------------------------------------------------------------------
+def si2():
+    global adivino,pregunta_nueva,respuesta_nueva,juego
+    juego= Arbol(juego.copy()).anhadir_elementos(pregunta_nueva,respuesta_nueva,adivino,True)
+    frame_entradas.pack_forget()
+    frame_menu_inicio.pack(expand=True,padx=40,pady=40)
+    print(juego)
+    
+
+#------------------------------------------------------------------------
+# no2
+# Descripción: Botón No de la última pregunta. Pendiente.
+# E: Ninguna.
+# S: Ninguna.
+#------------------------------------------------------------------------
+def no2():
+    global adivino,pregunta_nueva,respuesta_nueva,juego
+    juego= Arbol(juego.copy()).anhadir_elementos(pregunta_nueva,respuesta_nueva,adivino,False)
+    frame_entradas.pack_forget()
+    frame_menu_inicio.pack(expand=True,padx=40,pady=40)
+    print(juego)
+
+######################################################################
 # INTERFAZ: Juego
 ######################################################################
 
 def no():
-    global juego_en_juego
-
+    global juego_en_juego,adivino,cuenta,camino
+    rama_derecha= juego_en_juego.derecho()
+    if isinstance(rama_derecha.estructura,str):
+        var_pregunta.set(f"¿Estabas pensando en {rama_derecha.estructura}?")
+        adivino= rama_derecha.estructura
+        juego_en_juego= rama_derecha
+    elif rama_derecha.estructura==[]:
+        cuenta=0
+        var_entrada.set("")
+        frame_juego.pack_forget()
+        poner_introducir()
+        frame_entradas.pack(expand=True,padx=40,pady=40)
+        sub_menu_introducir()
+    else:
+        juego_en_juego= rama_derecha
+        camino.append(juego_en_juego.raiz())
+        var_pregunta.set(juego_en_juego.raiz())        
+               
+def si():
+    global juego_en_juego,adivino,camino
+    rama_izquierda= juego_en_juego.izquierdo()
+    if isinstance(rama_izquierda.estructura,str):
+        var_pregunta.set(f"¿Estabas pensando en {rama_izquierda.estructura}?")
+        adivino= rama_izquierda.estructura
+        juego_en_juego= rama_izquierda
+    elif rama_izquierda.estructura==[]:
+        frame_juego.pack_forget()
+        frame_menu_inicio.pack(expand=True,padx=40,pady=40)
+    else:
+        juego_en_juego= rama_izquierda
+        camino.append(juego_en_juego.raiz())
+        var_pregunta.set(juego_en_juego.raiz())    
+    
 #########################
 #Cargar archivos y otros
 #########################
 
-juego= ["¿Es un animal?","Perro","Computadora"]
+juego= ['¿Es un animal?', ['¿Maulla?', 'Gato', ['¿Vuela?', 'Aguila', ['¿Ladra?', 'Perro', 'Pez']]], ['¿Es suave?', ['¿Se usa para dormir?', 'cama', 'Ropa'], ['¿Es electronico?', 'Computadora', ['¿Es algo publico?', ['¿Los niños se divierten hay?', 'Parque', 'Calle'], 'Pared']]]]
 juego_en_juego= Arbol(juego.copy())
 
 ############################################################################
@@ -238,12 +384,33 @@ var_pregunta=tk.StringVar()
 label_pregunta=tk.Label(frame_juego,textvariable=var_pregunta,font=("Arial",18,"bold"),fg="#24324a",bg="white",width=24,height=4,wraplength=300,justify="center")
 label_pregunta.grid(row=0,column=0,columnspan=2,pady=(0,15))
 
-boton_si=tk.Button(frame_juego,text="Sí",font=("Arial",12,"bold"),fg="white",bg="#24ae69",activeforeground="white",activebackground="#24ae69",relief="flat",pady=6,width=12)
+boton_si=tk.Button(frame_juego,text="Sí",font=("Arial",12,"bold"),fg="white",bg="#24ae69",activeforeground="white",activebackground="#24ae69",command=si,relief="flat",pady=6,width=12)
 boton_si.grid(row=1,column=0,padx=5)
 
-boton_no=tk.Button(frame_juego,text="No",font=("Arial",12,"bold"),fg="white",bg="#ff4f5e",activeforeground="white",activebackground="#ff4f5e",relief="flat",pady=6,width=12)
+boton_no=tk.Button(frame_juego,text="No",font=("Arial",12,"bold"),fg="white",bg="#ff4f5e",activeforeground="white",activebackground="#ff4f5e",command=no,relief="flat",pady=6,width=12)
 boton_no.grid(row=1,column=1,padx=5)
 
 frame_menu_inicio.pack(expand=True,padx=40,pady=40)
+
+#Frame introducir objeto y pregunta
+frame_entradas=tk.Frame(root,bg="white",padx=20,pady=20)
+
+var_entrada=tk.StringVar()
+
+tk.Label(frame_entradas,textvariable=var_pregunta,font=("Arial",18,"bold"),fg="#24324a",bg="white",width=24,height=4,wraplength=300,justify="center").pack(pady=(0,15))
+
+campo_entrada=tk.Entry(frame_entradas,textvariable=var_entrada,font=("Arial",14),width=26,justify="center",relief="solid",bd=1)
+
+boton_introducir=tk.Button(frame_entradas,text="Introducir",font=("Arial",12,"bold"),fg="white",bg="#3985ed",activeforeground="white",activebackground="#3985ed",command=sub_menu_introducir,relief="flat",pady=6,width=12)
+
+#Botones Sí y No de la última pregunta
+frame_botones2=tk.Frame(frame_entradas,bg="white")
+
+boton_si2=tk.Button(frame_botones2,text="Sí",font=("Arial",12,"bold"),fg="white",bg="#24ae69",activeforeground="white",activebackground="#24ae69",command=si2,relief="flat",pady=6,width=12)
+boton_si2.grid(row=0,column=0,padx=5)
+
+boton_no2=tk.Button(frame_botones2,text="No",font=("Arial",12,"bold"),fg="white",bg="#ff4f5e",activeforeground="white",activebackground="#ff4f5e",command=no2,relief="flat",pady=6,width=12)
+boton_no2.grid(row=0,column=1,padx=5)
+
 
 root.mainloop()
