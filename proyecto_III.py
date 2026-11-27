@@ -1,9 +1,11 @@
-        #Elaborado por: Luis Miguel Valerio González y Oliver Cortés Chavarría
+#Elaborado por: Luis Miguel Valerio González y Oliver Cortés Chavarría
 ############################################################################
 # LIBRERIAS
 ############################################################################
 
 import tkinter as tk
+from tkinter import filedialog, messagebox
+import os
 
 ############################################################################
 # CONSTANTES
@@ -74,6 +76,12 @@ def is_dicc(str_value):
     except:
         return False
 
+#------------------------------------------------------------------------
+# arbol
+# Descripción: Construye la representación de lista de 3 elementos de un nodo del árbol.
+# E: centro: texto de la pregunta; hijoizquierdo: rama Sí; hijoderecho: rama No.
+# S: El valor centro si ambos hijos están vacíos, o la lista [centro, hijoizquierdo, hijoderecho].
+#------------------------------------------------------------------------
 def arbol (centro, hijoizquierdo, hijoderecho):
     if hijoizquierdo == [] and hijoderecho == []:
         return centro
@@ -87,15 +95,30 @@ def arbol (centro, hijoizquierdo, hijoderecho):
 # hijo derecho] y contiene todas las operaciones para manejarla.
 class Arbol:
 
-    # E: la estructura del arbol como lista de 3 elementos ([] es el arbol vacio)
+    #------------------------------------------------------------------------
+    # __init__
+    # Descripción: Inicializa un objeto Arbol con su estructura interna.
+    # E: estructura: lista de 3 elementos [raiz, izq, der], str (hoja) o [] (vacío).
+    # S: Ninguna.
+    #------------------------------------------------------------------------
     def __init__(self, estructura):
         self.estructura = estructura
 
-    # S: True si la estructura representa un valor, False si representa un subarbol.
+    #------------------------------------------------------------------------
+    # atomo
+    # Descripción: Indica si la estructura actual es una hoja (respuesta final) o un subárbol.
+    # E: Ninguna.
+    # S: True si la estructura no es una lista, False si es una lista.
+    #------------------------------------------------------------------------
     def atomo(self):
         return not type(self.estructura) == list
 
-    # S: la raiz del arbol.
+    #------------------------------------------------------------------------
+    # raiz
+    # Descripción: Obtiene el texto de la pregunta o respuesta en la raíz del árbol actual.
+    # E: Ninguna.
+    # S: El texto de la raíz (str) o [] si el árbol está vacío.
+    #------------------------------------------------------------------------
     def raiz(self):
         if self.atomo():
             return self.estructura
@@ -103,26 +126,54 @@ class Arbol:
             return []
         return self.estructura[0]
 
-    # S: la estructura del hijo izquierdo.
+    #------------------------------------------------------------------------
+    # hijoizq
+    # Descripción: Obtiene la estructura cruda de la rama izquierda (Sí).
+    # E: Ninguna.
+    # S: Lista o string del hijo izquierdo, o [] si no tiene.
+    #------------------------------------------------------------------------
     def hijoizq(self):
         if self.atomo() or len(self.estructura) < 2:
             return []
         return self.estructura[1]
 
-    # S: la estructura del hijo derecho.
+    #------------------------------------------------------------------------
+    # hijoder
+    # Descripción: Obtiene la estructura cruda de la rama derecha (No).
+    # E: Ninguna.
+    # S: Lista o string del hijo derecho, o [] si no tiene.
+    #------------------------------------------------------------------------
     def hijoder(self):
         if self.atomo() or len(self.estructura) < 3:
             return []
         return self.estructura[2]
 
-    # S: el hijo izquierdo como un nuevo objeto Arbol (no modifica el original)
+    #------------------------------------------------------------------------
+    # izquierdo
+    # Descripción: Devuelve el hijo izquierdo encapsulado como un nuevo objeto Arbol.
+    # E: Ninguna.
+    # S: Instancia de Arbol correspondiente a la rama Sí.
+    #------------------------------------------------------------------------
     def izquierdo(self):
         return Arbol(self.hijoizq())
 
-    # S: el hijo derecho como un nuevo objeto Arbol (no modifica el original)
+    #------------------------------------------------------------------------
+    # derecho
+    # Descripción: Devuelve el hijo derecho encapsulado como un nuevo objeto Arbol.
+    # E: Ninguna.
+    # S: Instancia de Arbol correspondiente a la rama No.
+    #------------------------------------------------------------------------
     def derecho(self):
         return Arbol(self.hijoder())
     
+    #------------------------------------------------------------------------
+    # anhadir_elementos
+    # Descripción: Reemplaza recursivamente la respuesta incorrecta (adivino) por una nueva
+    #    pregunta con dos ramas: el nuevo elemento y la respuesta anterior.
+    # E: pregunta: nueva pregunta (str); elemento: nueva respuesta (str); adivino: respuesta
+    #    incorrecta (str); lado_izq: True si el nuevo elemento va en Sí, False si va en No.
+    # S: Nueva estructura de lista del árbol actualizado.
+    #------------------------------------------------------------------------
     def anhadir_elementos(self,pregunta,elemento,adivino,lado_izq):
         if self.estructura==[]:
             return []
@@ -134,7 +185,88 @@ class Arbol:
         else:
             return arbol(self.raiz(),self.izquierdo().anhadir_elementos(pregunta,elemento,adivino,lado_izq),self.derecho().anhadir_elementos(pregunta,elemento,adivino,lado_izq))
             
-        
+
+
+#########################
+# GUARDAR DATOS
+#########################
+
+# Encargada de guardar y cargar el árbol de decisión en archivos .txt,
+# validando que el archivo exista, no esté vacío y tenga una estructura válida.
+class GestorArchivos:
+
+    #------------------------------------------------------------------------
+    # __init__
+    # Descripción: Inicializa el gestor con una ruta de archivo por defecto para guardado automático.
+    # E: ruta_defecto: ruta del archivo .txt por defecto (str).
+    # S: Ninguna.
+    #------------------------------------------------------------------------
+    def __init__(self, ruta_defecto='arbol_guardado.txt'):
+        self.ruta_actual = ruta_defecto
+
+    #------------------------------------------------------------------------
+    # _validar_estructura
+    # Descripción: Verifica recursivamente que el contenido leído sea una hoja (str no vacío)
+    #    o un nodo de pregunta válido de 3 elementos [pregunta, rama_si, rama_no].
+    # E: est: estructura evaluada desde el archivo (list o str).
+    # S: True si cumple la estructura de árbol binario válido, False en caso contrario.
+    #------------------------------------------------------------------------
+    def _validar_estructura(self, est):
+        if isinstance(est, str):
+            return len(est.strip()) > 0
+        if isinstance(est, list) and len(est) == 3:
+            pregunta, izq, der = est
+            return (
+                isinstance(pregunta, str)
+                and len(pregunta.strip()) > 0
+                and self._validar_estructura(izq)
+                and self._validar_estructura(der)
+            )
+        return False
+    
+    #------------------------------------------------------------------------
+    # guardar
+    # Descripción: Guarda la estructura actual del árbol de decisión en un archivo .txt.
+    # E: arbol: instancia de la clase Arbol; ruta: ruta opcional de destino (str o None).
+    # S: Ninguna (escribe el archivo en disco y actualiza ruta_actual).
+    # R: Lanza IOError si ocurre un problema de permisos o escritura en disco.
+    #------------------------------------------------------------------------
+    def guardar(self, arbol, ruta=None):
+        destino = ruta if ruta else self.ruta_actual
+        try:
+            with open(destino, "w", encoding="utf-8") as archivo:
+                archivo.write(repr(arbol.estructura))
+            self.ruta_actual = destino
+        except Exception as error:
+            raise IOError(f"No se pudo guardar el archivo: {error}")
+
+    #------------------------------------------------------------------------
+    # cargar
+    # Descripción: Lee y valida un archivo .txt para reconstruir un objeto Arbol.
+    # E: ruta: ruta del archivo .txt seleccionado por el usuario (str).
+    # S: Nueva instancia de Arbol con la estructura cargada.
+    # R: Lanza FileNotFoundError si no existe o ValueError si está vacío o corrupto.
+    #------------------------------------------------------------------------
+    def cargar(self, ruta):
+        if not os.path.exists(ruta):
+            raise FileNotFoundError("El archivo seleccionado no existe.")
+        with open(ruta, "r", encoding="utf-8") as archivo:
+            contenido = archivo.read().strip()
+        if not contenido:
+            raise ValueError("El archivo está vacío.")
+        try:
+            estructura = eval(contenido)
+        except Exception:
+            raise ValueError("El archivo tiene un formato corrupto o inválido.")
+        if not self._validar_estructura(estructura):
+            raise ValueError("La estructura del archivo no corresponde a un árbol binario válido.")
+        self.ruta_actual = ruta
+        return Arbol(estructura)
+
+carpeta_script = os.path.dirname(os.path.abspath(__file__))
+gestor = GestorArchivos(os.path.join(carpeta_script, "arbol_guardado.txt"))
+            
+
 
 ######################################################################
 # INTERFAZ: PANTALLA DE INICIO
@@ -142,7 +274,7 @@ class Arbol:
 
 #------------------------------------------------------------------------
 # iniciar_partida
-# Descripción: Botón Iniciar partida. Pendiente: todavía no está la pantalla de juego.
+# Descripción: Inicia una nueva partida desde la raíz del árbol actual y muestra la pantalla de juego.
 # E: Ninguna.
 # S: Ninguna.
 #------------------------------------------------------------------------
@@ -157,12 +289,27 @@ def iniciar_partida():
 
 #------------------------------------------------------------------------
 # cargar_arbol
-# Descripción: Botón Cargar árbol desde archivo. Pendiente: todavía no está la carga de archivos.
+# Descripción: Abre el explorador de archivos, carga un árbol desde un .txt mediante
+#    GestorArchivos y actualiza el juego actual; muestra error si el archivo es inválido.
 # E: Ninguna.
 # S: Ninguna.
 #------------------------------------------------------------------------
 def cargar_arbol():
-    pass
+    global juego, juego_en_juego
+    ruta = filedialog.askopenfilename(
+        title="Seleccionar árbol",
+        filetypes=[("Archivos de texto", "*.txt"), ("Todos los archivos", "*.*")]
+    )
+    if not ruta:
+        return
+    try:
+        arbol_cargado = gestor.cargar(ruta)
+        juego = arbol_cargado.estructura
+        juego_en_juego = Arbol(juego.copy())
+        messagebox.showinfo("Éxito", "Árbol cargado correctamente.")
+    except Exception as error:
+        messagebox.showerror("Error al cargar", f"{error}\nSe continuará con el árbol actual.")
+    
 
 #------------------------------------------------------------------------
 # menu_salir
@@ -286,35 +433,50 @@ def sub_menu_introducir():
 
 #------------------------------------------------------------------------
 # si2
-# Descripción: Botón Sí de la última pregunta. Pendiente.
+# Descripción: Botón Sí de la última pregunta. Inserta la respuesta nueva en la rama
+#    izquierda (Sí) de la nueva pregunta, guarda el árbol automáticamente y vuelve al inicio.
 # E: Ninguna.
 # S: Ninguna.
 #------------------------------------------------------------------------
 def si2():
-    global adivino,pregunta_nueva,respuesta_nueva,juego
-    juego= Arbol(juego.copy()).anhadir_elementos(pregunta_nueva,respuesta_nueva,adivino,True)
+    global adivino, pregunta_nueva, respuesta_nueva, juego
+    juego = Arbol(juego.copy()).anhadir_elementos(pregunta_nueva, respuesta_nueva, adivino, True)
+    try:
+        gestor.guardar(Arbol(juego))
+    except Exception as error:
+        messagebox.showerror("Error al guardar", str(error))
     frame_entradas.pack_forget()
-    frame_menu_inicio.pack(expand=True,padx=40,pady=40)
-    print(juego)
-    
+    frame_menu_inicio.pack(expand=True, padx=40, pady=40)
+
 
 #------------------------------------------------------------------------
 # no2
-# Descripción: Botón No de la última pregunta. Pendiente.
+# Descripción: Botón No de la última pregunta. Inserta la respuesta nueva en la rama
+#    derecha (No) de la nueva pregunta, guarda el árbol automáticamente y vuelve al inicio.
 # E: Ninguna.
 # S: Ninguna.
 #------------------------------------------------------------------------
 def no2():
-    global adivino,pregunta_nueva,respuesta_nueva,juego
-    juego= Arbol(juego.copy()).anhadir_elementos(pregunta_nueva,respuesta_nueva,adivino,False)
+    global adivino, pregunta_nueva, respuesta_nueva, juego
+    juego = Arbol(juego.copy()).anhadir_elementos(pregunta_nueva, respuesta_nueva, adivino, False)
+    try:
+        gestor.guardar(Arbol(juego))
+    except Exception as error:
+        messagebox.showerror("Error al guardar", str(error))
     frame_entradas.pack_forget()
-    frame_menu_inicio.pack(expand=True,padx=40,pady=40)
-    print(juego)
+    frame_menu_inicio.pack(expand=True, padx=40, pady=40)
 
 ######################################################################
 # INTERFAZ: Juego
 ######################################################################
 
+#------------------------------------------------------------------------
+# no
+# Descripción: Avanza por la rama derecha (No) del árbol actual. Si llega a una hoja,
+#    intenta adivinar; si el usuario rechaza la adivinanza, inicia el flujo de aprendizaje.
+# E: Ninguna.
+# S: Ninguna.
+#------------------------------------------------------------------------
 def no():
     global juego_en_juego,adivino,cuenta,camino
     rama_derecha= juego_en_juego.derecho()
@@ -334,6 +496,13 @@ def no():
         camino.append(juego_en_juego.raiz())
         var_pregunta.set(juego_en_juego.raiz())        
                
+#------------------------------------------------------------------------
+# si
+# Descripción: Avanza por la rama izquierda (Sí) del árbol actual. Si llega a una hoja,
+#    intenta adivinar; si el usuario confirma la adivinanza, muestra mensaje de victoria.
+# E: Ninguna.
+# S: Ninguna.
+#------------------------------------------------------------------------
 def si():
     global juego_en_juego,adivino,camino
     rama_izquierda= juego_en_juego.izquierdo()
@@ -342,6 +511,7 @@ def si():
         adivino= rama_izquierda.estructura
         juego_en_juego= rama_izquierda
     elif rama_izquierda.estructura==[]:
+        messagebox.showinfo("¡Gané!", f"¡Adiviné! Estabas pensando en {adivino}.")
         frame_juego.pack_forget()
         frame_menu_inicio.pack(expand=True,padx=40,pady=40)
     else:
@@ -349,6 +519,9 @@ def si():
         camino.append(juego_en_juego.raiz())
         var_pregunta.set(juego_en_juego.raiz())    
     
+
+
+
 #########################
 #Cargar archivos y otros
 #########################
