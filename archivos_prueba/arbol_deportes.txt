@@ -1,0 +1,1 @@
+['¿Se juega con balón o pelota?', ['¿Se juega en equipo?', ['¿Se juega con los pies?', 'Fútbol', ['¿Se usa red?', 'Voleibol', 'Baloncesto']], ['¿Se usa raqueta?', 'Tenis', 'Golf']], ['¿Se practica en el agua?', ['¿Usa tabla?', 'Surf', 'Natación'], ['¿Usa bicicleta?', 'Ciclismo', 'Atletismo']]]

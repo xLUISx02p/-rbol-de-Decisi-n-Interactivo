@@ -1,0 +1,1 @@
+['¿Es un mamífero?', ['¿Vive en el agua?', ['¿Tiene colmillos largos?', 'Morsa', 'Delfín'], ['¿Es doméstico?', ['¿Maúlla?', 'Gato', 'Perro'], ['¿Tiene rayas?', 'Cebra', 'León']]], ['¿Puede volar?', ['¿Es nocturno?', 'Búho', 'Águila'], ['¿Tiene patas?', 'Cocodrilo', 'Serpiente']]]

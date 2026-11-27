@@ -1,0 +1,1 @@
+['¿Es un animal?', ['¿Maúlla?', 'Gato', ['¿Vuela?', 'Águila', ['¿Ladra?', 'Perro', 'Pez']]], ['¿Es suave?', ['¿Se usa para dormir?', 'Cama', 'Ropa'], ['¿Es electrónico?', 'Computadora', ['¿Es algo público?', ['¿Los niños se divierten ahí?', 'Parque', 'Calle'], 'Pared']]]]

@@ -1,0 +1,1 @@
+['¿Se desplaza por tierra?', ['¿Tiene motor?', ['¿Tiene dos ruedas?', 'Motocicleta', ['¿Circula sobre rieles?', 'Tren', 'Automóvil']], ['¿Tiene pedales?', 'Bicicleta', 'Patineta']], ['¿Se desplaza por el aire?', ['¿Tiene hélices superiores?', 'Helicóptero', 'Avión'], ['¿Usa velas para moverse?', 'Velero', 'Barco']]]

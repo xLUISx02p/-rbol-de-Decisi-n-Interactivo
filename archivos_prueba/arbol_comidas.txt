@@ -1,0 +1,1 @@
+['¿Es un plato dulce?', ['¿Se sirve frío?', ['¿Lleva frutas?', 'Ensalada de frutas', 'Helado'], ['¿Se hornea?', 'Pastel', 'Panqueques']], ['¿Es comida rápida?', ['¿Lleva pan?', 'Hamburguesa', 'Pizza'], ['¿Lleva arroz?', ['¿Lleva frijoles?', 'Gallo pinto', 'Sushi'], 'Tacos']]]
